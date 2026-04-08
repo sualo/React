@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calculator</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #E8F4F8;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    /* Calculator shell */
+    .calc {
+      background: #1a4d6d;
+      border-radius: 28px;
+      padding: 1.5rem;
+      width: 300px;
+    }
+
+    /* Display screen */
+    .screen {
+      background: #0d2a3d;
+      border-radius: 16px;
+      padding: 1rem 1.25rem 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .expr {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: #4a90d9;
+      text-align: right;
+      min-height: 18px;
+      letter-spacing: 0.02em;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .disp {
+      font-family: 'Space Mono', monospace;
+      text-align: right;
+      color: #E8F4F8;
+      font-weight: 700;
+      margin-top: 4px;
+      line-height: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: font-size 0.1s;
+    }
+    .disp.error { color: #ff6b6b; }
+
+    /* Button grid */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    /* Base button */
+    .btn {
+      border: none;
+      border-radius: 12px;
+      height: 58px;
+      font-family: 'Inter', sans-serif;
+      font-size: 18px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s, opacity 0.08s;
+    }
+    .btn:active { transform: scale(0.93); opacity: 0.85; }
+    .span2 { grid-column: span 2; }
+
+    /* Button variants */
+    .btn-num {
+      background: #2a5a7d;
+      color: #c8e0f0;
+    }
+    .btn-num:hover { background: #366a92; }
+
+    .btn-op {
+      background: #4a90d9;
+      color: #E8F4F8;
+    }
+    .btn-op:hover { background: #5a9fe5; }
+
+    .btn-ac {
+      background: #ff6b6b;
+      color: #ffffff;
+      font-size: 15px;
+    }
+    .btn-ac:hover { background: #ff8080; }
+
+    .btn-eq {
+      background: #51cf66;
+      color: #1a4d6d;
+      font-size: 22px;
+    }
+    .btn-eq:hover { background: #69db7c; }
+
+    .btn-util {
+      background: #3a6a8d;
+      color: #c8e0f0;
+      font-size: 15px;
+    }
+    .btn-util:hover { background: #447a9d; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    function Calculator() {
+      const [disp, setDisp]       = useState('0');
+      const [first, setFirst]     = useState(null);
+      const [op, setOp]           = useState(null);
+      const [waiting, setWaiting] = useState(false);
+      const [expr, setExpr]       = useState('');
+
+      const pushNum = (n) => {
+        if (disp === 'Error') return;
+        if (waiting) { setDisp(String(n)); setWaiting(false); return; }
+        if (disp.replace('-', '').length >= 11) return;
+        setDisp(disp === '0' ? String(n) : disp + n);
+      };
+
+      const pushDot = () => {
+        if (waiting) { setDisp('0.'); setWaiting(false); return; }
+        if (!disp.includes('.')) setDisp(disp + '.');
+      };
+
+      const compute = (a, b, o) => {
+        if (o === '+') return a + b;
+        if (o === '−') return a - b;
+        if (o === '×') return a * b;
+        if (o === '÷') return b === 0 ? 'Error' : a / b;
+        return b;
+      };
+
+      const fmt = (n) => n === 'Error' ? 'Error' : parseFloat(n.toFixed(10)).toString();
+
+      const handleOp = (o) => {
+        if (disp === 'Error') return;
+        const cur = parseFloat(disp);
+        if (first !== null && !waiting) {
+          const res = compute(first, cur, op);
+          if (res === 'Error') {
+            setDisp('Error'); setFirst(null); setOp(null); setWaiting(false); setExpr(''); return;
+          }
+          const f = fmt(res);
+          setDisp(f); setFirst(res); setExpr(f + ' ' + o);
+        } else {
+          setFirst(cur); setExpr(disp + ' ' + o);
+        }
+        setOp(o); setWaiting(true);
+      };
+
+      const handleEq = () => {
+        if (!op || first === null || disp === 'Error') return;
+        const cur = parseFloat(disp);
+        const res = compute(first, cur, op);
+        if (res === 'Error') {
+          setDisp('Error'); setFirst(null); setOp(null); setWaiting(false); setExpr(''); return;
+        }
+        setExpr(expr + ' ' + disp + ' =');
+        setDisp(fmt(res)); setFirst(null); setOp(null); setWaiting(false);
+      };
+
+      const clear = () => {
+        setDisp('0'); setFirst(null); setOp(null); setWaiting(false); setExpr('');
+      };
+
+      const backspace = () => {
+        if (disp === 'Error') { setDisp('0'); return; }
+        if (waiting) return;
+        setDisp(disp.length <= 1 || (disp.length === 2 && disp[0] === '-') ? '0' : disp.slice(0, -1));
+      };
+
+      const toggleSign = () => {
+        if (disp === '0' || disp === 'Error') return;
+        setDisp(disp[0] === '-' ? disp.slice(1) : '-' + disp);
+      };
+
+      const fontSize =
+        disp.length > 10 ? '20px' :
+        disp.length > 7  ? '26px' :
+        disp.length > 4  ? '32px' : '40px';
+
+      const isError = disp === 'Error';
+
+      return (
+        <div className="calc">
+          {/* Screen */}
+          <div className="screen">
+            <div className="expr">{expr || '\u00a0'}</div>
+            <div className={`disp${isError ? ' error' : ''}`} style={{ fontSize }}>
+              {disp}
+            </div>
+          </div>
+
+          {/* Buttons */}
+          <div className="btn-grid">
+            {/* Row 1 */}
+            <button className="btn btn-ac span2" onClick={clear}>AC</button>
+            <button className="btn btn-util" onClick={backspace}>⌫</button>
+            <button className="btn btn-op" onClick={() => handleOp('÷')}>÷</button>
+
+            {/* Row 2 */}
+            <button className="btn btn-num" onClick={() => pushNum('7')}>7</button>
+            <button className="btn btn-num" onClick={() => pushNum('8')}>8</button>
+            <button className="btn btn-num" onClick={() => pushNum('9')}>9</button>
+            <button className="btn btn-op" onClick={() => handleOp('×')}>×</button>
+
+            {/* Row 3 */}
+            <button className="btn btn-num" onClick={() => pushNum('4')}>4</button>
+            <button className="btn btn-num" onClick={() => pushNum('5')}>5</button>
+            <button className="btn btn-num" onClick={() => pushNum('6')}>6</button>
+            <button className="btn btn-op" onClick={() => handleOp('−')}>−</button>
+
+            {/* Row 4 */}
+            <button className="btn btn-num" onClick={() => pushNum('1')}>1</button>
+            <button className="btn btn-num" onClick={() => pushNum('2')}>2</button>
+            <button className="btn btn-num" onClick={() => pushNum('3')}>3</button>
+            <button className="btn btn-op" onClick={() => handleOp('+')}>+</button>
+
+            {/* Row 5 */}
+            <button className="btn btn-util" onClick={toggleSign}>+/−</button>
+            <button className="btn btn-num" onClick={() => pushNum('0')}>0</button>
+            <button className="btn btn-util" onClick={pushDot}>.</button>
+            <button className="btn btn-eq" onClick={handleEq}>=</button>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<Calculator />);
+  </script>
+</body>
+</html>

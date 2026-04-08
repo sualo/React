@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>To-Do List</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Syne:wght@700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #8B4513;
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2.5rem 1rem;
+    }
+
+    #root { width: 100%; max-width: 440px; }
+
+    .todo-card {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 1.75rem;
+    }
+
+    .todo-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: #5D2E0F;
+      margin-bottom: 2px;
+    }
+    .todo-sub {
+      font-size: 13px;
+      color: #8B4513;
+      margin-bottom: 1.25rem;
+    }
+
+    .input-row { display: flex; gap: 8px; margin-bottom: 1rem; }
+    .task-input {
+      flex: 1;
+      border: 1.5px solid #E8B8A0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-family: 'DM Sans', sans-serif;
+      background: #FFF5F0;
+      color: #5D2E0F;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    .task-input::placeholder { color: #D4A574; }
+    .task-input:focus {
+      border-color: #D97963;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(217,121,99,0.15);
+    }
+    .add-btn {
+      background: #D97963;
+      color: #FFF5F0;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 500;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .add-btn:hover { background: #8B4513; }
+    .add-btn:active { transform: scale(0.97); }
+
+    .filters { display: flex; gap: 6px; margin-bottom: 1rem; }
+    .f-btn {
+      flex: 1;
+      border: 1.5px solid #E8B8A0;
+      border-radius: 999px;
+      padding: 6px 0;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: 'DM Sans', sans-serif;
+      background: transparent;
+      color: #8B4513;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .f-btn:hover { background: #FFF5F0; }
+    .f-btn.active { background: #D97963; color: #FFF5F0; border-color: #D97963; }
+
+    .badge {
+      background: #E8B8A0;
+      color: #5D2E0F;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 999px;
+      padding: 1px 7px;
+      margin-left: 4px;
+      display: inline-block;
+    }
+
+    .task-list { display: flex; flex-direction: column; gap: 6px; }
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1.5px solid #E8B8A0;
+      border-radius: 14px;
+      background: #FFF5F0;
+      transition: border-color 0.15s;
+      animation: slideIn 0.18s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .task-item:hover { border-color: #D97963; }
+    .task-item.done { opacity: 0.55; }
+
+    .check-circle {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid #D4A574;
+      background: transparent;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .check-circle:hover { border-color: #8B4513; }
+    .check-circle.checked { background: #D97963; border-color: #D97963; }
+
+    .task-content { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+    .task-text { font-size: 14px; color: #5D2E0F; cursor: pointer; user-select: none; }
+    .task-text.done { text-decoration: line-through; color: #D4A574; }
+
+    .tag-row { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 500; }
+    .tag-teal  { background: #D4A574; color: #5D2E0F; }
+    .tag-amber { background: #F5B85D; color: #5D2E0F; }
+    .tag-coral { background: #FFA07A; color: #5D2E0F; }
+
+    .priority-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .dot-high { background: #E63946; }
+    .dot-med  { background: #F4A261; }
+    .dot-low  { background: #8B4513; }
+
+    .del-btn {
+      background: none; border: none; cursor: pointer;
+      color: #D4A574; font-size: 18px; line-height: 1;
+      padding: 2px 6px; border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+    }
+    .del-btn:hover { color: #D97963; background: #FFF5F0; }
+
+    .empty-state { text-align: center; padding: 2rem 0; color: #D4A574; font-size: 14px; }
+
+    .clear-row { text-align: right; margin-top: 12px; }
+    .clear-btn {
+      background: none; border: none; font-size: 12px;
+      color: #D4A574; cursor: pointer;
+      text-decoration: underline; text-underline-offset: 2px;
+      font-family: 'DM Sans', sans-serif; transition: color 0.15s;
+    }
+    .clear-btn:hover { color: #D97963; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useRef } = React;
+
+    const TAG_STYLES = { study: 'tag-teal', lab: 'tag-amber', dev: 'tag-coral' };
+
+    let uid = 1;
+    const INITIAL_TASKS = [
+      { id: uid++, text: 'Review database normalization notes', done: false, tag: 'study', priority: 'high' },
+      { id: uid++, text: 'Finish hardware maintenance lab report', done: true,  tag: 'lab',   priority: 'med'  },
+      { id: uid++, text: 'Study OSI model layers for exam',       done: false, tag: 'study', priority: 'high' },
+      { id: uid++, text: 'Update project README',                  done: false, tag: 'dev',   priority: 'low'  },
+    ];
+
+    function CheckIcon() {
+      return (
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+          <path d="M1.5 5l2.5 2.5 4.5-4.5" stroke="#E1F5EE" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      );
+    }
+
+    function TodoApp() {
+      const [tasks, setTasks]   = useState(INITIAL_TASKS);
+      const [input, setInput]   = useState('');
+      const [filter, setFilter] = useState('all');
+      const inputRef = useRef(null);
+
+      const addTask = () => {
+        const text = input.trim();
+        if (!text) return;
+        setTasks(prev => [{ id: uid++, text, done: false, tag: 'dev', priority: 'med' }, ...prev]);
+        setInput('');
+        inputRef.current.focus();
+      };
+
+      const toggleTask = (id) => setTasks(prev => prev.map(t => t.id === id ? { ...t, done: !t.done } : t));
+      const deleteTask = (id) => setTasks(prev => prev.filter(t => t.id !== id));
+      const clearCompleted = () => setTasks(prev => prev.filter(t => !t.done));
+
+      const filtered = tasks.filter(t =>
+        filter === 'completed' ? t.done : filter === 'pending' ? !t.done : true
+      );
+      const pendingCount = tasks.filter(t => !t.done).length;
+      const doneCount    = tasks.filter(t => t.done).length;
+
+      return (
+        <div className="todo-card">
+          <p className="todo-title">My Tasks</p>
+          <p className="todo-sub">{pendingCount} remaining · {doneCount} completed</p>
+
+          <div className="input-row">
+            <input
+              ref={inputRef}
+              className="task-input"
+              type="text"
+              placeholder="Add a task..."
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && addTask()}
+            />
+            <button className="add-btn" onClick={addTask}>+ Add</button>
+          </div>
+
+          <div className="filters">
+            {['all', 'pending', 'completed'].map(f => (
+              <button key={f} className={`f-btn ${filter === f ? 'active' : ''}`} onClick={() => setFilter(f)}>
+                {f}
+                {f === 'pending' && pendingCount > 0 && <span className="badge">{pendingCount}</span>}
+              </button>
+            ))}
+          </div>
+
+          <div className="task-list">
+            {filtered.length === 0 ? (
+              <div className="empty-state">
+                {filter === 'completed' ? 'No completed tasks yet.' : filter === 'pending' ? 'All tasks done!' : 'No tasks yet. Add one above!'}
+              </div>
+            ) : filtered.map(task => (
+              <div key={task.id} className={`task-item ${task.done ? 'done' : ''}`}>
+                <div className={`check-circle ${task.done ? 'checked' : ''}`} onClick={() => toggleTask(task.id)}>
+                  {task.done && <CheckIcon />}
+                </div>
+                <div className="task-content">
+                  <span className={`task-text ${task.done ? 'done' : ''}`} onClick={() => toggleTask(task.id)}>
+                    {task.text}
+                  </span>
+                  <div className="tag-row">
+                    <span className={`tag ${TAG_STYLES[task.tag] || 'tag-teal'}`}>{task.tag}</span>
+                  </div>
+                </div>
+                <div className={`priority-dot dot-${task.priority}`} title={`Priority: ${task.priority}`} />
+                <button className="del-btn" onClick={() => deleteTask(task.id)}>×</button>
+              </div>
+            ))}
+          </div>
+
+          {doneCount > 0 && (
+            <div className="clear-row">
+              <button className="clear-btn" onClick={clearCompleted}>
+                Clear {doneCount} completed {doneCount === 1 ? 'task' : 'tasks'}
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<TodoApp />);
+  </script>
+</body>
+</html>
